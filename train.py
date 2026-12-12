@@ -10,6 +10,8 @@ from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score,
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.model_selection import StratifiedKFold, cross_val_score
+from sklearn.tree import DecisionTreeClassifier
 
 import prep
 
@@ -57,10 +59,19 @@ def main():
     models = {
         "baseline": DummyClassifier(strategy="most_frequent"),
         "logistic": LogisticRegression(max_iter=1000),
+        "logistic_balanced": LogisticRegression(max_iter=1000,
+                                                class_weight="balanced"),
+        "tree": DecisionTreeClassifier(max_depth=4, random_state=42),
     }
     for name, model in models.items():
         pipe = build_pipeline(model).fit(X_train, y_train)
         print(name, evaluate(pipe, X_test, y_test))
+
+        cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+    balanced = build_pipeline(models["logistic_balanced"])
+    scores = cross_val_score(balanced, X_train, y_train, cv=cv, scoring="f1")
+    print(f"CV F1 logistic_balanced: {scores.mean():.3f} ± {scores.std():.3f}")
+    
     return 0
 
 
