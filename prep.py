@@ -28,6 +28,14 @@ def clean_customers(raw):
         .astype(int)
     )
 
+        # R4: churned to 1 / 0, drop unknown answers
+    df["churned"] = df["churned"].str.lower().map({"yes": 1, "no": 0})
+    df = df.dropna(subset=["churned"])
+    df["churned"] = df["churned"].astype(int)
+
+    # R5: drop repeated customer ids, keep the first
+    df = df.drop_duplicates(subset="customer_id", keep="first")
+
     return df
 
 
@@ -38,3 +46,6 @@ if __name__ == "__main__":
     print(df["area_type"].unique())
     print(df["monthly_fee"].dtype)
     print(df["monthly_fee"].unique())
+    print(len(df))
+    print(df["churned"].unique())
+    print(df["customer_id"].duplicated().sum())
