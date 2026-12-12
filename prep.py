@@ -1,5 +1,10 @@
 # AI-assisted (Claude), checked by me
+import os
 import sys
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import pandas as pd
 
 
@@ -54,8 +59,38 @@ def clean_customers(raw):
     return df
 
 
+# AI-assisted (Claude), checked by me
+def churn_rate_by(df, column):
+    # average of 1s and 0s = share who left
+    return (df.groupby(column)["churned"].mean() * 100).round(1)
+
+
+def main(argv=None):
+    if argv is None:
+        argv = sys.argv[1:]
+    path = argv[0] if argv else "data/customers.csv"
+
+    raw = load_raw(path)
+    df = clean_customers(raw)
+
+    print(f"Raw rows: {len(raw)}")
+    print(f"Clean rows: {len(df)}")
+    print(f"Churn rate: {df['churned'].mean() * 100:.1f}%")
+    print(f"Missing avg_speed_mbps: {df['avg_speed_mbps'].isna().sum()}")
+
+    os.makedirs("out", exist_ok=True)
+    df.to_csv("out/customers_clean.csv", index=False)
+
+    fig, axes = plt.subplots(1, 2, figsize=(10, 4))
+    for ax, col in zip(axes, ["payment_mode", "support_calls_last_3m"]):
+        churn_rate_by(df, col).plot(kind="bar", ax=ax)
+        ax.set_title(f"Churn % by {col}")
+        ax.set_ylabel("Churn %")
+    fig.tight_layout()
+    fig.savefig("out/eda.png")
+    plt.close(fig)
+    return 0
+
+
 if __name__ == "__main__":
-    df = clean_customers(load_raw("data/customers.csv"))
-    print(len(df))
-    print(df["avg_speed_mbps"].isna().sum())
-    print(df["churned"].sum())
+    sys.exit(main())
