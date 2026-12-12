@@ -36,16 +36,26 @@ def clean_customers(raw):
     # R5: drop repeated customer ids, keep the first
     df = df.drop_duplicates(subset="customer_id", keep="first")
 
+
+        # R6: tenure must be a whole number, at least 1
+    tenure = pd.to_numeric(df["tenure_months"], errors="coerce")
+    df = df[(tenure >= 1) & (tenure % 1 == 0)].copy()
+    df["tenure_months"] = df["tenure_months"].astype(int)
+
+    # R7: speed as a number, missing values stay NaN
+    df["avg_speed_mbps"] = pd.to_numeric(df["avg_speed_mbps"], errors="coerce")
+
+    # R8: counts as whole numbers, index 0, 1, 2, ...
+    for col in ["outages_last_3m", "support_calls_last_3m",
+                "late_payments_last_6m"]:
+        df[col] = df[col].astype(int)
+    df = df.reset_index(drop=True)
+
     return df
 
 
 if __name__ == "__main__":
     df = clean_customers(load_raw("data/customers.csv"))
     print(len(df))
-    print(df["plan"].unique())
-    print(df["area_type"].unique())
-    print(df["monthly_fee"].dtype)
-    print(df["monthly_fee"].unique())
-    print(len(df))
-    print(df["churned"].unique())
-    print(df["customer_id"].duplicated().sum())
+    print(df["avg_speed_mbps"].isna().sum())
+    print(df["churned"].sum())
