@@ -18,6 +18,16 @@ def clean_customers(raw):
     df["plan"] = df["plan"].str.title()
     df["area_type"] = df["area_type"].str.title()
 
+
+        # R3: monthly_fee as a whole number
+    df["monthly_fee"] = (
+        df["monthly_fee"]
+        .str.replace("Rs", "")
+        .str.replace(",", "")
+        .str.strip()
+        .astype(int)
+    )
+
     return df
 
 
@@ -26,3 +36,5 @@ if __name__ == "__main__":
     print(len(df))
     print(df["plan"].unique())
     print(df["area_type"].unique())
+    print(df["monthly_fee"].dtype)
+    print(df["monthly_fee"].unique())
