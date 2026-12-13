@@ -31,3 +31,6 @@ def test_baseline_model(customers):
     assert train.evaluate(pipe, X_test, y_test)["accuracy"] == 0.733
 
 # ---- my own tests below ----
+
+def test_custom_threshold_boundary():
+    assert ml_utils.apply_threshold([0.3, 0.29], 0.3) == [1, 0]
