@@ -1,3 +1,4 @@
+import os
 import pandas as pd
 import pytest
 
@@ -72,3 +73,40 @@ def test_f1_is_harmonic_mean():
     assert ml_utils.f1(1.0, 0.5) == 0.667
     assert ml_utils.f1(0.667, 0.5) == 0.572
     assert ml_utils.f1(0, 0) == 0.0
+
+# AI-assisted (Claude), checked by me
+def test_churn_rate_by_payment_mode(customers):
+    rates = prep.churn_rate_by(customers, "payment_mode").to_dict()
+    assert rates == {"AutoPay": 15.9, "Cash": 37.9, "UPI": 23.8}
+
+
+def test_prep_main_writes_files(tmp_path, monkeypatch, capsys):
+    data = os.path.abspath("data/customers.csv")
+    monkeypatch.chdir(tmp_path)  # write out/ in a temporary folder
+    assert prep.main([data]) == 0
+    assert "Clean rows: 600" in capsys.readouterr().out
+    assert (tmp_path / "out" / "customers_clean.csv").exists()
+    assert (tmp_path / "out" / "eda.png").exists()
+
+
+def test_features_have_no_leakage_or_location():
+    for column in ["final_bill_raised", "customer_id", "area", "area_type"]:
+        assert column not in train.FEATURES
+
+
+def test_group_report():
+    report = train.group_report([1, 0, 0, 1, 1], [1, 1, 0, 0, 1],
+                                ["B", "A", "A", "B", "B"])
+    assert report.loc["A"].tolist() == [2, 0.0, 50.0, 0.0]
+    assert report.loc["B"].tolist() == [3, 100.0, 66.7, 0.667]
+
+
+def test_tickets_without_text_shows_usage(capsys):
+    assert tickets.main([]) == 1
+    assert "Usage" in capsys.readouterr().err
+
+
+def test_unsure_ticket_goes_to_human():
+    df = pd.read_csv("data/tickets.csv")
+    model = tickets.build_text_model().fit(df["text"], df["category"])
+    assert tickets.predict_ticket(model, "hello") == ("needs_human", 0.36)
